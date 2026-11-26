@@ -38,16 +38,23 @@ class WebDAVStorage {
     localStorage.setItem('leadmate-webdav-config', JSON.stringify(this.config));
   }
 
-  async testConnection() {
-    if (!this.config.url || !this.config.username || !this.config.password) {
+  /** Basic auth header; encodes as UTF-8 so non-ASCII passwords don't make btoa throw. */
+  authHeader(cfg = this.config) {
+    const bytes = new TextEncoder().encode(`${cfg.username}:${cfg.password}`);
+    return 'Basic ' + btoa(String.fromCharCode(...bytes));
+  }
+
+  /** Tests the given settings (defaults to the saved ones) without saving them. */
+  async testConnection(cfg = this.config) {
+    if (!cfg.url || !cfg.username || !cfg.password) {
       throw new Error('WebDAV configuration incomplete');
     }
 
     try {
-      const response = await fetch(this.config.url, {
+      const response = await fetch(cfg.url, {
         method: 'PROPFIND',
         headers: {
-          'Authorization': 'Basic ' + btoa(this.config.username + ':' + this.config.password),
+          'Authorization': this.authHeader(cfg),
           'Depth': '0'
         }
       });
@@ -83,7 +90,7 @@ class WebDAVStorage {
       const response = await fetch(url, {
         method: 'PUT',
         headers: {
-          'Authorization': 'Basic ' + btoa(this.config.username + ':' + this.config.password),
+          'Authorization': this.authHeader(),
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(data, null, 2)
@@ -121,7 +128,7 @@ class WebDAVStorage {
       const response = await fetch(url, {
         method: 'GET',
         headers: {
-          'Authorization': 'Basic ' + btoa(this.config.username + ':' + this.config.password)
+          'Authorization': this.authHeader()
         }
       });
 
@@ -149,7 +156,7 @@ class WebDAVStorage {
       const response = await fetch(this.config.url, {
         method: 'PROPFIND',
         headers: {
-          'Authorization': 'Basic ' + btoa(this.config.username + ':' + this.config.password),
+          'Authorization': this.authHeader(),
           'Depth': '1',
           'Content-Type': 'application/xml'
         },
@@ -172,13 +179,17 @@ class WebDAVStorage {
         const files = [];
         for (let i = 0; i < responses.length; i++) {
           const href = responses[i].getElementsByTagNameNS('DAV:', 'href')[0]?.textContent;
-          const displayname = responses[i].getElementsByTagNameNS('DAV:', 'displayname')[0]?.textContent;
+          // displayname is optional in WebDAV; many servers omit it, so fall back to the href's last segment.
+          let fromHref = '';
+          try { fromHref = decodeURIComponent((href || '').split('/').filter(Boolean).pop() || ''); } catch {}
+          const displayname = responses[i].getElementsByTagNameNS('DAV:', 'displayname')[0]?.textContent?.trim() || fromHref;
           const lastmodified = responses[i].getElementsByTagNameNS('DAV:', 'getlastmodified')[0]?.textContent;
           const size = responses[i].getElementsByTagNameNS('DAV:', 'getcontentlength')[0]?.textContent;
           
-          if (displayname && displayname.includes('leadmate') && displayname.endsWith('.json')) {
+          const fileName = fromHref || displayname;
+          if (fileName && fileName.includes('leadmate') && fileName.endsWith('.json')) {
             files.push({
-              name: displayname,
+              name: fileName,
               path: href,
               modified: lastmodified ? new Date(lastmodified) : null,
               size: size ? parseInt(size) : 0
