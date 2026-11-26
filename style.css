@@ -8,3 +8,5 @@
 :root{--demo-gap:6px}.demo-controls{display:flex;gap:var(--demo-gap);align-items:center;flex-wrap:wrap;justify-content:flex-end}.demo-controls select,.demo-controls input{border:1px solid #dedfea;border-radius:9px;padding:8px;max-width:130px;background:#fff;font-size:12px}.demo-controls .option{padding:7px 8px;min-height:36px}
 :root{--metric-bg:#fff}.client-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.metric{background:var(--metric-bg);border:1px solid var(--line);border-radius:15px;padding:14px}.metric span,.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:22px;margin-top:5px}.metric small{margin-top:3px;font-size:10px}
 .status-date{display:block!important;margin-top:3px;color:var(--muted);font-size:12px}
+
+.task.is-overdue{border-left:4px solid #e0a040}.demo-label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
